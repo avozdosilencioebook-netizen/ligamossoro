@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HUMANIZE | Protagonismo na Saúde</title>
+    <style>
+        :root {
+            --primary: #0891b2;
+            --secondary: #64748b;
+            --bg: #f0f9ff;
+            --card: #ffffff;
+            --text: #0f172a;
+        }
+
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg); color: var(--text); margin: 0; padding: 20px; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        
+        #app-container { 
+            width: 100%; 
+            max-width: 450px; 
+            background: var(--card); 
+            padding: 2.5rem; 
+            border-radius: 1.5rem; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.08); 
+            position: relative; 
+            text-align: center;
+        }
+
+        /* Estilização do Cabeçalho em Texto */
+        .brand-header {
+            margin-bottom: 2rem;
+        }
+        .brand-name {
+            font-size: 2rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            color: var(--primary);
+            margin: 0;
+            line-height: 1;
+        }
+        .brand-welcome {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: var(--text);
+            margin: 10px 0 5px 0;
+        }
+        .brand-subtitle {
+            font-size: 0.95rem;
+            color: var(--secondary);
+            margin: 0;
+            line-height: 1.4;
+        }
+        
+        .screen { display: none; }
+        .screen.active { display: block; animation: fadeIn 0.4s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        input { width: 100%; padding: 14px; margin-top: 1.5rem; border: 1px solid #e2e8f0; border-radius: 10px; box-sizing: border-box; font-size: 1rem; outline: none; transition: border 0.2s; }
+        input:focus { border-color: var(--primary); }
+        
+        .btn { background: var(--primary); color: white; border: none; padding: 1.1rem; border-radius: 0.75rem; cursor: pointer; width: 100%; margin-top: 1rem; font-weight: bold; font-size: 1rem; transition: 0.3s; }
+        .btn:hover { filter: brightness(1.1); }
+        .btn:disabled { background: #cbd5e1; cursor: not-allowed; }
+
+        .option-card { padding: 16px; border: 2px solid #f1f5f9; border-radius: 12px; cursor: pointer; margin-bottom: 10px; text-align: left; transition: 0.2s; }
+        .option-card:hover { border-color: #e2e8f0; background: #f8fafc; }
+        .option-card.selected { border-color: var(--primary); background: #ecfeff; font-weight: 600; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 0.8rem; }
+        th, td { border: 1px solid #eee; padding: 10px; text-align: left; }
+        th { background: #f8fafc; color: var(--secondary); }
+
+        .adm-access { position: absolute; top: 15px; right: 20px; font-size: 0.65rem; color: #cbd5e1; cursor: pointer; border: none; background: none; }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <button class="adm-access" onclick="showAdmin()">ADMIN</button>
+
+    <div class="brand-header">
+        <h1 class="brand-name">HUMANIZE</h1>
+        <div class="brand-welcome">Bem-vindo</div>
+        <p class="brand-subtitle">Inicie seu teste de autoconhecimento assistencial.</p>
+    </div>
+
+    <div id="screen-login" class="screen active">
+        <input type="text" id="user-name" placeholder="Nome completo do colaborador">
+        <button class="btn" onclick="startApp()">Começar Jornada</button>
+    </div>
+
+    <div id="screen-quiz" class="screen">
+        <div id="progress" style="font-size: 0.7rem; color: var(--secondary); margin-bottom: 10px; font-weight: bold; letter-spacing: 1px;"></div>
+        <h3 id="question-text" style="text-align: left; font-size: 1.1rem; margin-bottom: 1.5rem;"></h3>
+        <div id="options"></div>
+        <button id="next-btn" class="btn" onclick="nextQuestion()" disabled>Continuar</button>
+    </div>
+
+    <div id="screen-result" class="screen">
+        <h2 style="color: var(--primary);">Seu Perfil</h2>
+        <div id="result-content" style="padding: 20px; background: #f8fafc; border-radius: 12px; text-align: left; border-left: 4px solid var(--primary); margin-bottom: 1rem;"></div>
+        <button class="btn" onclick="location.reload()">Concluir</button>
+    </div>
+
+    <div id="screen-admin" class="screen">
+        <h2 style="font-size: 1.2rem;">Relatório de Resultados</h2>
+        <div style="overflow-x: auto;">
+            <table id="admin-table">
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Nome</th>
+                        <th>Perfil</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+        <button class="btn" style="background: var(--secondary);" onclick="showScreen('screen-login')">Voltar</button>
+        <button class="btn" style="background: #f43f5e; margin-top: 8px;" onclick="clearData()">Limpar Registros</button>
+    </div>
+</div>
+
+<script>
+    let userName = "";
+    let currentQuestion = 0;
+    let answers = [];
+    
+    const questions = [
+        { q: "O que mais te motiva no ambiente de saúde?", options: ["Cura e Alívio do Paciente", "Excelência e Segurança Técnica", "Acolhimento e Conexão Humana", "Organização e Fluxos de Trabalho", "Liderança e Gestão de Pessoas"] },
+        { q: "Em uma intercorrência crítica, qual sua reação?", options: ["Assumo a frente e tomo decisões", "Analiso dados antes da intervenção", "Foco no suporte emocional", "Organizo a equipe e recursos"] },
+        { q: "Como você lida com falhas no processo?", options: ["Reporto imediatamente e busco a solução", "Tendo a me cobrar excessivamente", "Analiso as falhas do sistema/ambiente", "Aguardando posicionamento da gestão"] }
+    ];
+
+    function startApp() {
+        userName = document.getElementById('user-name').value;
+        if (!userName) return alert("Por favor, identifique-se para continuar.");
+        showScreen('screen-quiz');
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const qData = questions[currentQuestion];
+        document.getElementById('progress').innerText = `PERGUNTA ${currentQuestion + 1} DE ${questions.length}`;
+        document.getElementById('question-text').innerText = qData.q;
+        const optionsDiv = document.getElementById('options');
+        optionsDiv.innerHTML = '';
+        
+        qData.options.forEach(opt => {
+            const div = document.createElement('div');
+            div.className = 'option-card';
+            div.innerText = opt;
+            div.onclick = () => {
+                document.querySelectorAll('.option-card').forEach(c => c.classList.remove('selected'));
+                div.classList.add('selected');
+                answers[currentQuestion] = opt;
+                document.getElementById('next-btn').disabled = false;
+            };
+            optionsDiv.appendChild(div);
+        });
+    }
+
+    function nextQuestion() {
+        currentQuestion++;
+        if (currentQuestion < questions.length) {
+            showQuestion();
+            document.getElementById('next-btn').disabled = true;
+        } else {
+            saveAndShowResult();
+        }
+    }
+
+    function saveAndShowResult() {
+        // Lógica: Protagonista se escolhe a primeira opção na questão 3
+        let perfil = (answers[2] === "Reporto imediatamente e busco a solução") ? "Protagonista Ativo" : "Em Desenvolvimento";
+        
+        const novoResultado = {
+            data: new Date().toLocaleDateString(),
+            nome: userName,
+            perfil: perfil
+        };
+        
+        let historico = JSON.parse(localStorage.getItem('humanize_results') || "[]");
+        historico.push(novoResultado);
+        localStorage.setItem('humanize_results', JSON.stringify(historico));
+
+        showScreen('screen-result');
+        document.getElementById('result-content').innerHTML = `
+            <p style="margin: 0 0 10px 0;"><strong>Colaborador:</strong> ${userName}</p>
+            <p style="margin: 0;"><strong>Perfil Identificado:</strong> <span style="color:var(--primary); font-weight:bold;">${perfil}</span></p>
+            <p style="margin-top: 15px; font-size: 0.85rem; color: #64748b; line-height: 1.5;">Obrigado por participar. Seus dados foram computados para apoiar o planejamento de carreira e treinamentos da unidade.</p>
+        `;
+    }
+
+    function showAdmin() {
+        const senha = prompt("Acesso restrito. Digite a senha:");
+        if (senha === "admin123") {
+            showScreen('screen-admin');
+            renderAdminTable();
+        } else {
+            alert("Acesso negado.");
+        }
+    }
+
+    function renderAdminTable() {
+        const historico = JSON.parse(localStorage.getItem('humanize_results') || "[]");
+        const tbody = document.querySelector('#admin-table tbody');
+        tbody.innerHTML = '';
+        historico.forEach(res => {
+            const row = `<tr><td>${res.data}</td><td>${res.nome}</td><td>${res.perfil}</td></tr>`;
+            tbody.innerHTML += row;
+        });
+    }
+
+    function clearData() {
+        if(confirm("Deseja apagar todos os dados registrados?")) {
+            localStorage.removeItem('humanize_results');
+            renderAdminTable();
+        }
+    }
+
+    function showScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+        // Esconde o cabeçalho se estiver no ADMIN para poupar espaço
+        document.querySelector('.brand-header').style.display = (screenId === 'screen-admin') ? 'none' : 'block';
+    }
+</script>
+
+</body>
+</html>
